@@ -21,8 +21,10 @@ export function CustomerLogin() {
   const [phone, setPhone] = useState("");
   const [nameError, setNameError] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     let valid = true;
     const cleanName = name.trim();
@@ -30,6 +32,7 @@ export function CustomerLogin() {
 
     setNameError("");
     setPhoneError("");
+    setServerError("");
 
     if (cleanName.length < 2) {
       setNameError(t("customerLogin.errorName"));
@@ -41,13 +44,34 @@ export function CustomerLogin() {
     }
     if (!valid) return;
 
-    saveCustomer({
-      name: cleanName,
-      phone: phone.trim(),
-      loggedInAt: new Date().toISOString(),
-    });
-    toast(lang === "id" ? `Selamat datang, ${cleanName}!` : `Welcome, ${cleanName}!`, "success");
-    router.replace("/beranda");
+    // Simpan identitas pelanggan ke Lakebase Postgres (Neon) melalui API route
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, phone: phone.trim() }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { customer?: { id: string; name: string; phone: string }; error?: string }
+        | null;
+      if (!res.ok || !data?.customer) {
+        throw new Error(data?.error || "request failed");
+      }
+
+      saveCustomer({
+        id: data.customer.id,
+        name: data.customer.name,
+        phone: data.customer.phone,
+        loggedInAt: new Date().toISOString(),
+      });
+      toast(lang === "id" ? `Selamat datang, ${cleanName}!` : `Welcome, ${cleanName}!`, "success");
+      router.replace("/beranda");
+    } catch {
+      setServerError(t("customerLogin.errorServer"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const switchIdentity = () => {
@@ -180,8 +204,13 @@ export function CustomerLogin() {
                     </div>
                   </Field>
 
-                  <Button type="submit" variant="primary" size="lg" className="mt-1 w-full">
-                    {t("customerLogin.submit")}
+                  {serverError && (
+                    <p role="alert" className="rounded-2xl border border-berry/40 bg-berry/10 px-4 py-3 text-sm leading-relaxed text-roast">
+                      {serverError}
+                    </p>
+                  )}
+                  <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" disabled={submitting}>
+                    {submitting ? t("customerLogin.submitting") : t("customerLogin.submit")}
                     <ArrowRight className="size-4" aria-hidden />
                   </Button>
                   <Link href="/beranda" className={buttonClass("secondary", "md", "w-full")}>

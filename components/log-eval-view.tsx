@@ -27,11 +27,28 @@ export function LogEvalView() {
   const [hasRun, setHasRun] = useState(false);
   const [lastRun, setLastRun] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dbLogs, setDbLogs] = useState<DemoLog[]>([]);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => setLoading(false), 650);
     return () => window.clearTimeout(id);
+  }, []);
+
+  // Ambil log percakapan pelanggan yang tersimpan di Lakebase Postgres (Neon)
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/logs")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("logs fetch failed"))))
+      .then((data: { logs?: DemoLog[] }) => {
+        if (!cancelled && Array.isArray(data.logs)) setDbLogs(data.logs);
+      })
+      .catch(() => {
+        /* tetap tampilkan log lokal + contoh */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -65,8 +82,11 @@ export function LogEvalView() {
     return out.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
   }, [sessions, lang]);
 
-  // Gabungkan log pelanggan nyata + contoh log agar kalkulasi transparan
-  const allLogs = useMemo<DemoLog[]>(() => [...liveLogs, ...DEMO_LOGS], [liveLogs]);
+  // Gabungkan log pelanggan nyata (lokal + Neon, dedupe berdasarkan id) + contoh log
+  const allLogs = useMemo<DemoLog[]>(() => {
+    const liveIds = new Set(liveLogs.map((l) => l.id));
+    return [...liveLogs, ...dbLogs.filter((l) => !liveIds.has(l.id)), ...DEMO_LOGS];
+  }, [liveLogs, dbLogs]);
 
   const logs = useMemo(() => {
     if (filter === "pos") return allLogs.filter((l) => l.feedback === 1);

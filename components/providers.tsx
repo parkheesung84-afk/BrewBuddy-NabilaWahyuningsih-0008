@@ -179,6 +179,8 @@ function ToastProvider({ children }: { children: ReactNode }) {
 
 /* ---------------- Store: favorit, preferensi, riwayat, identitas pelanggan ---------------- */
 export interface Customer {
+  /** UUID baris customers di Lakebase Postgres (Neon); opsional untuk data lama di localStorage. */
+  id?: string;
   name: string;
   phone: string;
   loggedInAt: string;

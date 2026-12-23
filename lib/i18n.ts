@@ -148,6 +148,8 @@ const id: Record<string, string> = {
     "Kamu bisa menjelajah beranda, chat, katalog, dan fitur lain tanpa mengisi data. Isi Nama dan No telepon kapan saja agar kunjunganmu tercatat di log pelanggan.",
   "customerLogin.errorName": "Nama minimal 2 karakter.",
   "customerLogin.errorPhone": "Masukkan nomor telepon yang valid (9–15 angka).",
+  "customerLogin.submitting": "Menyimpan data…",
+  "customerLogin.errorServer": "Gagal menyimpan data ke server. Periksa koneksi lalu coba lagi.",
   "customerLogin.welcomeBadge": "Sudah masuk",
   "customerLogin.welcomeTitle": "Selamat datang kembali!",
   "customerLogin.welcomeNote":
@@ -665,6 +667,8 @@ const en: Record<string, string> = {
     "You can explore the home page, chat, menu, and other features without filling in your details. Enter your Name and Phone number anytime to record your visit in the customer log.",
   "customerLogin.errorName": "Name must be at least 2 characters.",
   "customerLogin.errorPhone": "Enter a valid phone number (9–15 digits).",
+  "customerLogin.submitting": "Saving…",
+  "customerLogin.errorServer": "Could not save your details to the server. Check your connection and try again.",
   "customerLogin.welcomeBadge": "Signed in",
   "customerLogin.welcomeTitle": "Welcome back!",
   "customerLogin.welcomeNote":

@@ -122,6 +122,24 @@ npm run start      # jalankan hasil build
 Dashboard menampilkan kartu **"Hak akses & aksi cepat"** berisi daftar izin (Diizinkan / Tidak diizinkan) sesuai peran
 yang sedang masuk, sehingga kedua dashboard terlihat berbeda dan jelas.
 
+## Database: Lakebase Postgres di Neon
+
+- Proyek Neon: branch `production` (`neon.ts`, `.neon/` tidak di-commit). `neon deploy` menarik variabel
+  `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct), `NEON_BRANCH`, `NEON_BRANCH_ID`,
+  `NEON_FUNCTION_HOST_SUFFIX` ke `.env.local`.
+- **Driver:** `pg` (node-postgres) dengan connection pool (`lib/db.ts`) karena route handler Next.js berjalan
+  di runtime Node.js. Kueri aplikasi memakai `DATABASE_URL` (pooled); DDL/seed memakai `DATABASE_URL_UNPOOLED`.
+- **Skema & seed:** `npm run db:setup` (`scripts/db-setup.mjs`) membuat tabel `menu_items`, `customers`,
+  `chat_sessions`, `chat_messages` dan mengisi 112 menu dari `lib/menu-items.ts`.
+- **API route (Neon):**
+  - `GET /api/health` — cek koneksi database + jumlah baris.
+  - `GET /api/menu` — daftar menu dari tabel `menu_items` (`?q=` & `?limit=`).
+  - `POST /api/customers` — upsert identitas pelanggan (Nama, No telepon) — dipakai form `/pelanggan`.
+  - `POST /api/chat-logs` — menyimpan sesi, pesan, rekomendasi, dan feedback — dipanggil dari `/chat`.
+  - `GET /api/logs` — log percakapan pelanggan untuk halaman admin Log & Evaluasi.
+- Jika database gagal dihubungi, chat tetap tersimpan lokal dan halaman Log & Evaluasi menampilkan log lokal
+  sebagai fallback.
+
 ## Struktur folder
 
 ```

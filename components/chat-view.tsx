@@ -154,6 +154,27 @@ export function ChatView() {
       customerPhone: customer?.phone,
     };
     saveSession(session);
+    // Sinkronkan sesi, pesan, dan feedback ke Lakebase Postgres (Neon) melalui API route (idempoten per sesi)
+    void fetch("/api/chat-logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: session.id,
+        title: session.title,
+        updatedAt: session.updatedAt,
+        customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : null,
+        messages: clean.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          intent: m.intent ?? null,
+          feedback: m.feedback ?? null,
+          recommendations: m.recommendations ?? [],
+        })),
+      }),
+    }).catch(() => {
+      /* offline / gagal: data tetap tersimpan lokal */
+    });
     // Ingat sesi aktif agar percakapan bisa dilanjutkan saat pengguna kembali ke /chat
     if (!activeId) setActiveId(sessionIdRef.current);
   }, [messages, typing, hydrated, saveSession, activeId, setActiveId, customer]);
