@@ -11,7 +11,7 @@ import { useLang } from "@/components/providers";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", key: "nav.home" },
+  { href: "/beranda", key: "nav.home" },
   { href: "/chat", key: "nav.chat" },
   { href: "/katalog", key: "nav.catalog" },
   { href: "/preferensi", key: "nav.preferences" },
@@ -45,7 +45,7 @@ export function SiteHeader() {
     };
   }, [open]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header

@@ -16,7 +16,7 @@ export default function NotFound() {
         <p className="mt-2 text-mocha">
           Mungkin tautannya salah ketik, atau halamannya sudah dipindahkan. Yuk kembali ke beranda dan pilih yang lain.
         </p>
-        <Link href="/" className={buttonClass("primary", "lg", "mt-6")}>
+        <Link href="/beranda" className={buttonClass("primary", "lg", "mt-6")}>
           Kembali ke Beranda
         </Link>
       </div>

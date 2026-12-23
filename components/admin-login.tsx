@@ -195,7 +195,7 @@ export function AdminLogin() {
             </div>
 
             <p className="mt-5 text-center">
-              <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-mocha underline-offset-4 transition-colors hover:text-roast hover:underline">
+              <Link href="/beranda" className="inline-flex items-center gap-1.5 text-sm text-mocha underline-offset-4 transition-colors hover:text-roast hover:underline">
                 <ArrowLeft className="size-4" aria-hidden />
                 {t("adminLogin.backHome")}
               </Link>

@@ -10,7 +10,7 @@ export function SiteFooter() {
   const { t } = useLang();
 
   const explore = [
-    { label: t("nav.home"), href: "/" },
+    { label: t("nav.home"), href: "/beranda" },
     { label: t("nav.chat"), href: "/chat" },
     { label: t("nav.catalog"), href: "/katalog" },
     { label: t("nav.preferences"), href: "/preferensi" },

@@ -101,7 +101,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <ThemeToggle className="border-gold/30 bg-ondark/10 text-ondark hover:bg-ondark/20" />
         </div>
         <Link
-          href="/"
+          href="/beranda"
           className="inline-flex min-h-10 items-center gap-2 text-sm text-ondark/75 transition-colors hover:text-gold"
         >
           <ArrowLeft className="size-4" aria-hidden />

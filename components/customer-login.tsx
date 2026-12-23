@@ -47,7 +47,7 @@ export function CustomerLogin() {
       loggedInAt: new Date().toISOString(),
     });
     toast(lang === "id" ? `Selamat datang, ${cleanName}!` : `Welcome, ${cleanName}!`, "success");
-    router.replace("/");
+    router.replace("/beranda");
   };
 
   const switchIdentity = () => {
@@ -114,7 +114,7 @@ export function CustomerLogin() {
                 </div>
 
                 <div className="mt-6 space-y-2.5">
-                  <Link href="/" className={buttonClass("primary", "lg", "w-full")}>
+                  <Link href="/beranda" className={buttonClass("primary", "lg", "w-full")}>
                     {t("customerLogin.continue")}
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
@@ -184,7 +184,7 @@ export function CustomerLogin() {
                     {t("customerLogin.submit")}
                     <ArrowRight className="size-4" aria-hidden />
                   </Button>
-                  <Link href="/" className={buttonClass("secondary", "md", "w-full")}>
+                  <Link href="/beranda" className={buttonClass("secondary", "md", "w-full")}>
                     {t("customerLogin.skip")}
                   </Link>
                   <p className="text-center text-xs leading-relaxed text-mocha">{t("customerLogin.skipHint")}</p>

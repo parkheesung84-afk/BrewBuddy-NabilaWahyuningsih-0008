@@ -22,7 +22,8 @@ npm run start      # jalankan hasil build
 
 | Route | Isi |
 |---|---|
-| `/` | **Beranda** langsung dapat diakses tanpa login (tanpa gerbang QR perantara): hero foto menu, sapaan dinamis, prompt cepat, menu populer, benefit, persona, cara kerja, FAQ, CTA |
+| `/` | **Tampilan utama: halaman login pelanggan** (form Nama + No telepon, atau *Lanjut tanpa login*) sebelum masuk ke halaman menu/beranda |
+| `/beranda` | **Beranda** (halaman menu utama): hero foto menu, sapaan dinamis, prompt cepat, menu populer, benefit, persona, cara kerja, FAQ, CTA — dapat diakses tanpa login |
 | `/pelanggan` | **Login pelanggan via barcode (opsional)**: form **Nama** + **No telepon** (validasi 9–15 angka) + tombol **Lanjut tanpa login**. Identitas disimpan di localStorage, tercatat di sesi chat dan halaman Log & Evaluasi manajer. Jika sudah mengisi, tampil kartu "Lanjut ke BrewBuddy" / "Ganti identitas" |
 | `/qr-pelanggan.html` | **Poster QR mandiri untuk pelanggan** (HTML statis di `public/`, tanpa header/footer/ffitur web): QR besar, langkah scan, unduh PNG, cetak |
 | `/chat` | Chat simulasi (streaming teks, indikator mengetik, kartu rekomendasi, favorit, feedback, fallback, riwayat) |
