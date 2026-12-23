@@ -1,30 +1,65 @@
 import { Pool, type QueryResultRow } from "pg";
+import { attachDatabasePool } from "@vercel/functions";
 
 /**
- * Koneksi Lakebase Postgres di Neon (runtime Node.js / Next.js App Router).
- * Driver: node-postgres (`pg`) dengan connection pool memakai DATABASE_URL (pooled).
- * Migrasi / DDL memakai DATABASE_URL_UNPOOLED (lihat scripts/db-setup.mjs).
+ * Koneksi Lakebase Postgres di Neon.
+ * - Runtime: Next.js App Router di Node.js (lokal `next start`) dan Vercel Functions.
+ * - Driver: node-postgres (`pg`) dengan connection pool.
+ * - Di Vercel, pool didaftarkan ke `attachDatabasePool` agar koneksi idle ditutup rapi.
+ *
+ * Nama env yang didukung (urut prioritas):
+ *   DATABASE_URL (Neon pooled) → POSTGRES_URL → NEON_DATABASE_URL → DATABASE_URL_UNPOOLED
  */
 declare global {
   // eslint-disable-next-line no-var
   var __brewbuddyPgPool: Pool | undefined;
 }
 
+export type DatabaseEnvSource =
+  | "DATABASE_URL"
+  | "POSTGRES_URL"
+  | "NEON_DATABASE_URL"
+  | "DATABASE_URL_UNPOOLED"
+  | null;
+
+export function resolveDatabaseUrl(): { url: string | null; source: DatabaseEnvSource } {
+  const candidates: Array<[Exclude<DatabaseEnvSource, null>, string | undefined]> = [
+    ["DATABASE_URL", process.env.DATABASE_URL],
+    ["POSTGRES_URL", process.env.POSTGRES_URL],
+    ["NEON_DATABASE_URL", process.env.NEON_DATABASE_URL],
+    ["DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED],
+  ];
+  for (const [source, value] of candidates) {
+    if (value && value.trim()) return { url: value.trim(), source };
+  }
+  return { url: null, source: null };
+}
+
 export function getPool(): Pool {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL belum diset. Jalankan `neon deploy` atau `neon env pull`.");
+  const { url } = resolveDatabaseUrl();
+  if (!url) {
+    throw new Error(
+      "Konfigurasi database belum lengkap: tambahkan environment variable DATABASE_URL (koneksi pooled Neon) di Vercel untuk environment Production & Preview, lalu redeploy."
+    );
   }
   if (!global.__brewbuddyPgPool) {
-    global.__brewbuddyPgPool = new Pool({
-      connectionString,
-      max: 5,
+    const pool = new Pool({
+      connectionString: url,
+      max: process.env.VERCEL ? 3 : 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 15_000,
     });
-    global.__brewbuddyPgPool.on("error", (err) => {
+    pool.on("error", (err) => {
       console.error("[db] idle client error", err.message);
     });
+    if (process.env.VERCEL) {
+      try {
+        attachDatabasePool(pool);
+      } catch (err) {
+        console.error("[db] attachDatabasePool gagal:", err instanceof Error ? err.message : err);
+      }
+    }
+    global.__brewbuddyPgPool = pool;
   }
   return global.__brewbuddyPgPool;
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ interface Row {
 /** Log percakapan pelanggan dari Lakebase Postgres untuk halaman Log & Evaluasi admin. */
 export async function GET() {
   try {
+    await ensureSchema();
     const rows = await sql<Row>(
       `select s.id as session_id, s.title, s.customer_name, s.customer_phone,
               s.updated_at as session_updated_at,

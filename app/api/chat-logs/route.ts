@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
     const phoneDigits = customerPhoneInput.replace(/\D/g, "");
     const hasCustomer = customerNameInput.length >= 2 && phoneDigits.length >= 9 && phoneDigits.length <= 15;
 
+    await ensureSchema();
     client = await getPool().connect();
     await client.query("begin");
 

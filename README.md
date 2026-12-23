@@ -139,6 +139,12 @@ yang sedang masuk, sehingga kedua dashboard terlihat berbeda dan jelas.
   - `GET /api/logs` — log percakapan pelanggan untuk halaman admin Log & Evaluasi.
 - Jika database gagal dihubungi, chat tetap tersimpan lokal dan halaman Log & Evaluasi menampilkan log lokal
   sebagai fallback.
+- **Deploy Vercel:** environment variable Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`,
+  `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`) harus ada di Project Settings → Environment Variables untuk
+  Production & Preview, lalu redeploy. Tanpa `DATABASE_URL`, API mengembalikan 500
+  (`DATABASE_URL belum diset`) dan form pelanggan menampilkan "Gagal menyimpan data ke server".
+  Skema tabel dibuat otomatis oleh `ensureSchema()` (`lib/schema.ts`) saat API pertama kali dipanggil.
+  Cek kesehatan koneksi di `GET /api/health`.
 
 ## Struktur folder
 
