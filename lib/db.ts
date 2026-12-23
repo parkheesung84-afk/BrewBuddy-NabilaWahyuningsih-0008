@@ -43,8 +43,12 @@ export function getPool(): Pool {
     );
   }
   if (!global.__brewbuddyPgPool) {
+    // Neon selalu mewajibkan TLS. Aktifkan SSL eksplisit agar koneksi tetap aman
+    // walau parameter `sslmode` pada connection string hilang/terpotong.
+    const requiresSsl = /neon\.tech|sslmode=/i.test(url) || Boolean(process.env.VERCEL);
     const pool = new Pool({
       connectionString: url,
+      ssl: requiresSsl ? { rejectUnauthorized: true } : undefined,
       max: process.env.VERCEL ? 3 : 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 15_000,
