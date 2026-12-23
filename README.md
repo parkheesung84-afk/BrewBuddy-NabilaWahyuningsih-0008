@@ -63,6 +63,11 @@ npm run start      # jalankan hasil build
   localStorage `brewbuddy:customer`, dibawa ke setiap sesi chat (`customerName`, `customerPhone`), dan tampil di
   **Log & Evaluasi** manajer (kolom Pelanggan & No telepon, badge "Sesi pelanggan", ringkasan Total log /
   Pelanggan tercatat / Feedback positif). Tamu tanpa identitas tetap bisa chat dan tercatat sebagai "Pengunjung".
+- **Privasi riwayat chat per pengguna:** riwayat percakapan dan sesi aktif disimpan terpisah di localStorage
+  berdasarkan nomor telepon pelanggan (`brewbuddy:user-<nomor>:sessions` / `:activeSession`); tamu memakai
+  `brewbuddy:guest:*`. Saat berganti identitas, riwayat pengguna sebelumnya tidak dimuat dan tidak ditampilkan
+  (termasuk di panel Riwayat Chat `/chat` dan tab Riwayat Chat `/favorit`). Data format lama `brewbuddy:sessions`
+  dimigrasikan otomatis ke kunci pemilik masing-masing lalu dihapus.
 - **Dashboard/panel admin wajib login:** semua route `/admin`, `/admin/menu`, `/admin/faq`, `/admin/log-evaluasi`
   dilindungi `AdminGuard` dan mengarahkan pengunjung tanpa sesi admin ke `/admin/login`.
 - **QR terpisah untuk pelanggan:** poster mandiri tanpa fitur web di **`/qr-pelanggan.html`** (file statis

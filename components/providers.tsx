@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -206,6 +207,83 @@ interface StoreCtx {
 }
 const StoreContext = createContext<StoreCtx | null>(null);
 
+/* ---------------- Privasi riwayat chat per pelanggan ----------------
+ * Setiap pelanggan punya kunci localStorage sendiri berdasarkan nomor telepon
+ * (unik di tabel customers). Tamu punya kunci terpisah. Dengan begitu riwayat
+ * milik satu pengguna tidak pernah dimuat/ditampilkan untuk pengguna lain.
+ */
+const GUEST_SCOPE = "guest";
+const LEGACY_SESSIONS_KEY = "brewbuddy:sessions";
+const LEGACY_ACTIVE_KEY = "brewbuddy:activeSession";
+
+function scopeFromPhone(phone?: string | null): string {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  return digits ? `user-${digits}` : GUEST_SCOPE;
+}
+
+function scopeForCustomer(customer: Customer | null): string {
+  return customer ? scopeFromPhone(customer.phone) : GUEST_SCOPE;
+}
+
+function sessionsKey(scope: string): string {
+  return `brewbuddy:${scope}:sessions`;
+}
+
+function activeSessionKey(scope: string): string {
+  return `brewbuddy:${scope}:activeSession`;
+}
+
+function sortSessions(list: ChatSession[]): ChatSession[] {
+  return [...list].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+}
+
+/**
+ * Migrasi sekali jalan dari format lama (`brewbuddy:sessions` yang dipakai
+ * bersama semua pengguna). Tiap sesi dipindahkan ke kunci pemiliknya saja:
+ * sesi dengan nomor telepon → kunci pelanggan tersebut, tanpa nomor → kunci tamu.
+ * Kunci lama dihapus agar tidak bocor ke pengguna lain di perangkat yang sama.
+ */
+function migrateLegacyChatHistory() {
+  if (typeof window === "undefined") return;
+  try {
+    const legacy = readJson<ChatSession[] | null>(LEGACY_SESSIONS_KEY, null);
+    if (Array.isArray(legacy)) {
+      const buckets = new Map<string, ChatSession[]>();
+      for (const session of legacy) {
+        if (!session || typeof session.id !== "string") continue;
+        const scope = scopeFromPhone(session.customerPhone);
+        const list = buckets.get(scope) ?? [];
+        list.push(session);
+        buckets.set(scope, list);
+      }
+      for (const [scope, incoming] of buckets) {
+        const existing = readJson<ChatSession[]>(sessionsKey(scope), []);
+        const map = new Map(existing.map((s) => [s.id, s]));
+        for (const s of incoming) {
+          if (!map.has(s.id)) map.set(s.id, s);
+        }
+        window.localStorage.setItem(sessionsKey(scope), JSON.stringify(sortSessions([...map.values()])));
+      }
+      const legacyActive = readJson<string | null>(LEGACY_ACTIVE_KEY, null);
+      if (legacyActive) {
+        for (const [scope, list] of buckets) {
+          if (list.some((s) => s.id === legacyActive)) {
+            if (!window.localStorage.getItem(activeSessionKey(scope))) {
+              window.localStorage.setItem(activeSessionKey(scope), JSON.stringify(legacyActive));
+            }
+            break;
+          }
+        }
+      }
+    }
+    // Hanya hapus format lama setelah semua sesi berhasil dipindahkan ke kunci pemiliknya.
+    window.localStorage.removeItem(LEGACY_SESSIONS_KEY);
+    window.localStorage.removeItem(LEGACY_ACTIVE_KEY);
+  } catch {
+    /* localStorage diblokir/penuh: biarkan format lama utuh, jangan tampilkan ke pengguna lain */
+  }
+}
+
 function StoreProvider({ children }: { children: ReactNode }) {
   const { t } = useLang();
   const { toast } = useToast();
@@ -215,26 +293,41 @@ function StoreProvider({ children }: { children: ReactNode }) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  // Ref agar penulisan riwayat selalu memakai kunci pemilik yang sedang aktif.
+  const scopeRef = useRef<string>(GUEST_SCOPE);
+
+  const loadScope = useCallback((nextScope: string) => {
+    scopeRef.current = nextScope;
+    setSessions(readJson<ChatSession[]>(sessionsKey(nextScope), []));
+    setActiveIdState(readJson<string | null>(activeSessionKey(nextScope), null));
+  }, []);
 
   useEffect(() => {
+    migrateLegacyChatHistory();
     setFavorites(readJson<string[]>("brewbuddy:favorites", []));
     setPreferences({ ...DEFAULT_PREFERENCES, ...readJson<Partial<Preferences>>("brewbuddy:prefs", {}) });
-    setSessions(readJson<ChatSession[]>("brewbuddy:sessions", []));
-    setActiveIdState(readJson<string | null>("brewbuddy:activeSession", null));
     const storedCustomer = readJson<Customer | null>("brewbuddy:customer", null);
-    if (storedCustomer && storedCustomer.name && storedCustomer.phone) setCustomer(storedCustomer);
+    const validCustomer = storedCustomer && storedCustomer.name && storedCustomer.phone ? storedCustomer : null;
+    if (validCustomer) setCustomer(validCustomer);
+    loadScope(scopeForCustomer(validCustomer));
     setHydrated(true);
-  }, []);
+  }, [loadScope]);
 
-  const saveCustomer = useCallback((c: Customer) => {
-    setCustomer(c);
-    writeJson("brewbuddy:customer", c);
-  }, []);
+  const saveCustomer = useCallback(
+    (c: Customer) => {
+      setCustomer(c);
+      writeJson("brewbuddy:customer", c);
+      // Langsung ganti ke ruang riwayat milik pelanggan ini (bukan riwayat pengguna sebelumnya).
+      loadScope(scopeForCustomer(c));
+    },
+    [loadScope]
+  );
 
   const clearCustomer = useCallback(() => {
     setCustomer(null);
     writeJson("brewbuddy:customer", null);
-  }, []);
+    loadScope(GUEST_SCOPE);
+  }, [loadScope]);
 
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
 
@@ -264,29 +357,29 @@ function StoreProvider({ children }: { children: ReactNode }) {
 
   const setActiveId = useCallback((id: string | null) => {
     setActiveIdState(id);
-    writeJson("brewbuddy:activeSession", id);
+    writeJson(activeSessionKey(scopeRef.current), id);
   }, []);
 
   const saveSession = useCallback((session: ChatSession) => {
+    const key = sessionsKey(scopeRef.current);
     setSessions((prev) => {
-      const next = [session, ...prev.filter((s) => s.id !== session.id)].sort(
-        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-      );
-      writeJson("brewbuddy:sessions", next);
+      const next = sortSessions([session, ...prev.filter((s) => s.id !== session.id)]);
+      writeJson(key, next);
       return next;
     });
   }, []);
 
   const deleteSession = useCallback(
     (id: string) => {
+      const key = sessionsKey(scopeRef.current);
       setSessions((prev) => {
         const next = prev.filter((s) => s.id !== id);
-        writeJson("brewbuddy:sessions", next);
+        writeJson(key, next);
         return next;
       });
       setActiveIdState((prev) => {
         if (prev === id) {
-          writeJson("brewbuddy:activeSession", null);
+          writeJson(activeSessionKey(scopeRef.current), null);
           return null;
         }
         return prev;

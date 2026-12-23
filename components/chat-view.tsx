@@ -339,6 +339,7 @@ export function ChatView() {
         <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-mocha">{t("chat.history")}</h2>
         <Badge variant="neutral">{sessions.length}</Badge>
       </div>
+      <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-mocha">{t("chat.historyPrivate")}</p>
 
       {sortedSessions.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-goldline bg-surface-2/50 p-4 text-sm leading-relaxed text-mocha">
